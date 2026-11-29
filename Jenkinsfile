@@ -46,10 +46,10 @@ pipeline {
         // Stage 3: Archive the executable Identity Service JAR.
         stage('Archive JAR') {
 
-            // Execute only when Identity Service is selected.
+            // Execute only when Service is selected instead of none.
             when {
                 expression {
-                    params.SERVICE_TO_DEPLOY == 'identity-service'
+                    params.SERVICE_TO_DEPLOY != 'none'
                 }
             }
 
@@ -64,10 +64,10 @@ pipeline {
         // Stage 4: Build the Docker image using the generated JAR.
         stage('Docker Image Build') {
 
-            // Execute only when Identity Service is selected.
+            // Execute only when Service is selected instead of none.
             when {
                 expression {
-                    params.SERVICE_TO_DEPLOY == 'identity-service'
+                    params.SERVICE_TO_DEPLOY != 'none'
                 }
             }
 
@@ -85,10 +85,10 @@ pipeline {
         // Stage 5: Verify that the Docker image exists.
         stage('Verify Docker Image') {
 
-            // Execute only when Identity Service is selected.
+            // Execute only when Service is selected instead of none.
             when {
                 expression {
-                    params.SERVICE_TO_DEPLOY == 'identity-service'
+                    params.SERVICE_TO_DEPLOY != 'none'
                 }
             }
 
@@ -102,9 +102,10 @@ pipeline {
         //step 6: the newly built Identify Service Container
         stage('Deploy the Identify Service'){
 
+            // Execute only when Service is selected instead of none.
             when {
                 expression {
-                    params.SERVICE_TO_DEPLOY == 'identity-service'
+                    params.SERVICE_TO_DEPLOY != 'none'
                 }
             }
 

@@ -63,13 +63,44 @@ pipeline {
                 '''
             }
         }
+        //step 6: the newly built Identify Service Container
+        stage('Deploy the Identify Service'){
+            steps{
+             withCredentials([
+                     usernamePassword(
+                             credentialsId:'loopin-db-credentials',
+                             usernameVariable:'DB_USERNAME',
+                             passwordVariable:'DB_PASSWORD'
+                     ),
+                     string(
+                             credentialsId: 'loopin-jwt-secret',
+                             variable: 'JWT_SECRET'
+                     )
+             ]){
+                 // Replace the existing container with the new version.
+                 sh '''
+                        docker rm -f loopin-identity-service || true
+
+                        docker run -d \
+                            --name loopin-identity-service \
+                            --restart unless-stopped \
+                            -p 8081:8081 \
+                            -e DB_URL="jdbc:mysql://host.docker.internal:3306/loopin_identity" \
+                            -e DB_USERNAME="$DB_USERNAME" \
+                            -e DB_PASSWORD="$DB_PASSWORD" \
+                            -e JWT_SECRET="$JWT_SECRET" \
+                            loopin/identity-service:1.0.${BUILD_NUMBER}
+                    '''
+             }
+            }
+                }
     }
 
     // Execute these actions after the pipeline finishes.
     post {
 
         success {
-            echo 'Loopin CI successful! Docker image created.'
+            echo 'Loopin CI/CD successful! Identity Service deployed.'
         }
 
         failure {

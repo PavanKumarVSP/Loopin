@@ -1,46 +1,79 @@
-pipeline {
-    agent any // Run on any available Jenkins agent
 
+pipeline {
+
+    // Run the pipeline on any available Jenkins agent.
+    agent any
+
+    // Use the Maven installation configured in Jenkins.
     tools {
-        maven 'Maven-3.9.11' // Use configured Maven installation
+        maven 'Maven-3.9.11'
     }
 
+    // Configure pipeline execution options.
     options {
-        timestamps() // Add timestamps to build logs
-        timeout(time: 20, unit: 'MINUTES') // Stop pipeline after 20 minutes
+        timestamps()
+        timeout(time: 20, unit: 'MINUTES')
     }
 
     stages {
 
+        // Stage 1: Fetch source code from GitHub.
         stage('Checkout') {
             steps {
-                checkout scm // Fetch source code from configured Git repository
+                checkout scm
             }
         }
 
+        // Stage 2: Compile, test and package all required Maven modules.
         stage('Build and Test') {
             steps {
-                sh 'mvn -B clean verify' // Clean, compile, test and verify Maven modules
+                sh 'mvn -B clean verify'
             }
         }
 
+        // Stage 3: Archive the executable Identity Service JAR.
         stage('Archive JAR') {
             steps {
                 archiveArtifacts(
-                    artifacts: 'services/identity-service/target/*.jar', // Select generated JAR files
-                    allowEmptyArchive: true // Do not fail if no JAR is found
+                        artifacts: 'services/identity-service/target/*.jar',
+                        allowEmptyArchive: false
                 )
+            }
+        }
+
+        // Stage 4: Build the Docker image using the generated JAR.
+        stage('Docker Image Build') {
+            steps {
+                sh '''
+                    docker build \
+                        -f services/identity-service/Dockerfile \
+                        -t loopin/identity-service:1.0.${BUILD_NUMBER} \
+                        -t loopin/identity-service:latest \
+                        .
+                '''
+            }
+        }
+
+        // Stage 5: Verify that the Docker image exists.
+        stage('Verify Docker Image') {
+            steps {
+                sh '''
+                    docker image inspect loopin/identity-service:1.0.${BUILD_NUMBER}
+                    docker images loopin/identity-service
+                '''
             }
         }
     }
 
+    // Execute these actions after the pipeline finishes.
     post {
+
         success {
-            echo 'Loopin backend build successful!' // Log successful build
+            echo 'Loopin CI successful! Docker image created.'
         }
 
         failure {
-            echo 'Loopin backend build failed. Check the console output.' // Log build failure
+            echo 'Loopin CI failed. Check the Jenkins console output.'
         }
     }
 }

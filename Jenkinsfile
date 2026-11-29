@@ -4,6 +4,18 @@ pipeline {
     // Run the pipeline on any available Jenkins agent.
     agent any
 
+    // Allow users to select which microservice to deploy.
+    parameters {
+        choice(
+                name: 'SERVICE_TO_DEPLOY',
+                choices: [
+                        'identity-service',
+                        'none'
+                ],
+                description: 'Select the microservice to deploy. Choose none for CI only.'
+        )
+    }
+
     // Use the Maven installation configured in Jenkins.
     tools {
         maven 'Maven-3.9.11'
@@ -33,6 +45,14 @@ pipeline {
 
         // Stage 3: Archive the executable Identity Service JAR.
         stage('Archive JAR') {
+
+            // Execute only when Identity Service is selected.
+            when {
+                expression {
+                    params.SERVICE_TO_DEPLOY == 'identity-service'
+                }
+            }
+
             steps {
                 archiveArtifacts(
                         artifacts: 'services/identity-service/target/*.jar',
@@ -43,6 +63,14 @@ pipeline {
 
         // Stage 4: Build the Docker image using the generated JAR.
         stage('Docker Image Build') {
+
+            // Execute only when Identity Service is selected.
+            when {
+                expression {
+                    params.SERVICE_TO_DEPLOY == 'identity-service'
+                }
+            }
+
             steps {
                 sh '''
                     docker build \
@@ -56,6 +84,14 @@ pipeline {
 
         // Stage 5: Verify that the Docker image exists.
         stage('Verify Docker Image') {
+
+            // Execute only when Identity Service is selected.
+            when {
+                expression {
+                    params.SERVICE_TO_DEPLOY == 'identity-service'
+                }
+            }
+
             steps {
                 sh '''
                     docker image inspect loopin/identity-service:1.0.${BUILD_NUMBER}
@@ -65,6 +101,13 @@ pipeline {
         }
         //step 6: the newly built Identify Service Container
         stage('Deploy the Identify Service'){
+
+            when {
+                expression {
+                    params.SERVICE_TO_DEPLOY == 'identity-service'
+                }
+            }
+
             steps{
              withCredentials([
                      usernamePassword(
@@ -100,7 +143,7 @@ pipeline {
     post {
 
         success {
-            echo 'Loopin CI/CD successful! Identity Service deployed.'
+            echo "Loopin pipeline completed successfully. Selected option: ${params.SERVICE_TO_DEPLOY}"
         }
 
         failure {
